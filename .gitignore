@@ -1,0 +1,8 @@
+bin/
+obj/
+dist/
+*.log
+*.user
+.vs/
+.vscode/
+*.pfx

@@ -1,0 +1,23 @@
+﻿PrimeFone - telefone da Nvoip para a Prime Formulas
+===================================================
+
+INSTALAR
+1. Copie esta pasta inteira para o computador (pela rede ou pen drive).
+2. De dois cliques em "Instalar.cmd" e aceite o pedido de administrador.
+3. O PrimeFone abre sozinho. Entre com o RAMAL e a SENHA SIP (painel Nvoip > Usuarios).
+
+O instalador:
+- instala o certificado da empresa, para o Windows confiar no programa;
+- copia o programa para C:\Program Files\PrimeFone;
+- cria atalhos no menu Iniciar e na area de trabalho.
+O PrimeFone abre junto com o Windows e fica na bandeja (perto do relogio).
+
+IMPORTANTE
+- So funcionam os ramais que estao entre os 4 ativos da assinatura Nvoip.
+  Fora deles, as ligacoes falham com "Indisponivel".
+- Use fone de ouvido com microfone.
+
+ATUALIZAR: baixe a versao nova em https://github.com/silvaezequias/PrimeFone/releases/latest
+           e rode o Instalar.cmd dela (ele fecha o PrimeFone e substitui).
+REMOVER:   Desinstalar.cmd
+PROBLEMAS: PrimeFone > Ajustes > "Abrir pasta de diagnostico" e envie o arquivo primefone.log para a T.I.
