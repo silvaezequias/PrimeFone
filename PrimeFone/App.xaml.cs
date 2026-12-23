@@ -15,6 +15,7 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        LoadTheme(e.Args.Contains("--tema=escuro") || (!e.Args.Contains("--tema=claro") && WindowsUsesDarkTheme()));
 
         bool isPreview = e.Args.Any(a => a.StartsWith("--preview=") || a.StartsWith("--snapshot="));
         bool first = true;
@@ -53,6 +54,16 @@ public partial class App : Application
         else _window.StartHidden();
     }
 
+    /// <summary>Colors first, then the control styles that use them. Follows Windows when the app starts.</summary>
+    void LoadTheme(bool dark)
+    {
+        foreach (var name in new[] { dark ? "Escuro" : "Claro", "Estilos" })
+            Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri($"pack://application:,,,/Themes/{name}.xaml") });
+    }
+
+    static bool WindowsUsesDarkTheme() =>
+        Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1) is 0;
+
     void CreateTray()
     {
         var iconStream = GetResourceStream(new Uri("pack://application:,,,/Assets/app.ico"))!.Stream;
@@ -83,7 +94,7 @@ public partial class App : Application
     void RenderSnapshots(string dir)
     {
         System.IO.Directory.CreateDirectory(dir);
-        foreach (var screen in new[] { "dial", "recent", "banner", "call", "incoming" })
+        foreach (var screen in new[] { "login", "dial", "recent", "settings", "banner", "call", "dtmf", "incoming" })
         {
             var w = new MainWindow { WindowStartupLocation = WindowStartupLocation.Manual, Left = -4000, Top = -4000, ShowActivated = false };
             w.Show();

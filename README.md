@@ -6,9 +6,9 @@
 
 Telefone (softphone) minimalista para os ramais **Nvoip** da Prime Formulas, para Windows 10/11.
 
-[![Baixar PrimeFone](https://img.shields.io/badge/Baixar-PrimeFone.zip-34D399?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/silvaezequias/PrimeFone/releases/latest/download/PrimeFone.zip)
+[![Baixar PrimeFone](https://img.shields.io/badge/Baixar-PrimeFone.zip-000000?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/silvaezequias/PrimeFone/releases/latest/download/PrimeFone.zip)
 &nbsp;
-[![Versão](https://img.shields.io/github/v/release/silvaezequias/PrimeFone?style=for-the-badge&label=vers%C3%A3o&color=272D37)](https://github.com/silvaezequias/PrimeFone/releases/latest)
+[![Versão](https://img.shields.io/github/v/release/silvaezequias/PrimeFone?style=for-the-badge&label=vers%C3%A3o&color=5E5E5E)](https://github.com/silvaezequias/PrimeFone/releases/latest)
 
 <img src="docs/teclado.png" width="260" alt="Teclado">&nbsp;&nbsp;<img src="docs/em-chamada.png" width="260" alt="Em chamada">&nbsp;&nbsp;<img src="docs/chamada.png" width="260" alt="Chamada">
 
@@ -22,7 +22,9 @@ Telefone (softphone) minimalista para os ramais **Nvoip** da Prime Formulas, par
 2. Extraia o zip, abra a pasta `PrimeFone` e dê dois cliques em **`Instalar.cmd`** (aceite o pedido de administrador).
 3. O PrimeFone abre sozinho: entre com o **ramal** e a **senha SIP** (painel Nvoip › Usuários).
 
-**Opção 2: um comando.** Abra o PowerShell, cole e dê Enter. Ele baixa a versão mais nova e roda o `Instalar.cmd`:
+**Opção 2: pelo NextApps.** Abra o [NextApps](https://github.com/silvaezequias/NextApps), procure **PrimeFone** e clique em **Instalar**.
+
+**Opção 3: um comando.** Abra o PowerShell, cole e dê Enter. Ele baixa a versão mais nova e roda o `Instalar.cmd`:
 
 ```powershell
 irm https://raw.githubusercontent.com/silvaezequias/PrimeFone/main/instalar-online.ps1 | iex
@@ -41,6 +43,7 @@ O instalador coloca o certificado da empresa (para o Windows confiar no programa
 - **Atender automático** e **Não perturbe** no teclado.
 - Atende sozinho a discagem feita pelo painel da Nvoip (click-to-call).
 - Mudo, teclado (DTMF) durante a chamada, bandeja e início com o Windows.
+- Temas claro e escuro, conforme o Windows.
 - Senha guardada com criptografia do Windows (DPAPI), por usuário.
 
 Problemas: **Ajustes › Abrir pasta de diagnóstico** e envie o `primefone.log` para a T.I.
@@ -55,6 +58,7 @@ PrimeFone/            código (WPF .NET 8, SIPSorcery, NAudio)
 installer/            Instalar.cmd, Desinstalar.cmd, instalar.ps1, certificado público
 release.ps1           publica uma versão nova (tag + Release no GitHub)
 instalar-online.ps1   instalação por um comando
+instalador/           gera o PrimeFone-Setup-X.Y.Z.exe, usado pelo NextApps
 ```
 
 ### Publicar uma versão

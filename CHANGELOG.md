@@ -2,6 +2,18 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.2.0] - 2026-12-23
+
+### Mudou
+- Visual novo, preto e branco, igual ao dos outros apps da empresa, com temas claro e escuro. O PrimeFone segue o tema do Windows ao abrir.
+- Logo novo.
+- Botões maiores e com nome: **Ligar**, **Desligar**, **Atender**, **Recusar**, **Mudo** e **Teclado**.
+- O que está ligado (**+55**, **Atender automático**, **Não perturbe**, **Mudo**) aparece preenchido.
+- Nos **Registros**, as chamadas perdidas aparecem em negrito e com o ícone preenchido.
+
+### Adicionado
+- Instalador `PrimeFone-Setup-1.2.0.exe`, usado pelo NextApps.
+
 ## [1.1.0] - 2026-12-08
 
 ### Corrigido

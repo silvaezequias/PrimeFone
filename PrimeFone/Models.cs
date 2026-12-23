@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Media;
 using PrimeFone.Services;
 
@@ -22,7 +23,8 @@ public sealed class LogEntry : LogRow
     public required string Glyph { get; init; }
     public required Brush GlyphBrush { get; init; }
     public required string Title { get; init; }
-    public required Brush TitleBrush { get; init; }
+    public required Brush GlyphBack { get; init; }
+    public required FontWeight TitleWeight { get; init; }
     public required string Subtitle { get; init; }
     public required string Time { get; init; }
 }

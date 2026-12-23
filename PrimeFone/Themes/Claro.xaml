@@ -1,0 +1,18 @@
+﻿<!-- Identidade visual da empresa, tema claro: preto, branco e cinzas neutros. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="Bg" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="Surface" Color="#F3F3F3"/>
+    <SolidColorBrush x:Key="Surface2" Color="#E6E6E6"/>
+    <SolidColorBrush x:Key="Surface3" Color="#D9D9D9"/>
+    <SolidColorBrush x:Key="Line" Color="#E2E2E2"/>
+    <SolidColorBrush x:Key="Text" Color="#000000"/>
+    <SolidColorBrush x:Key="Muted" Color="#5E5E5E"/>
+    <SolidColorBrush x:Key="Ink" Color="#000000"/>
+    <SolidColorBrush x:Key="InkHover" Color="#333333"/>
+    <SolidColorBrush x:Key="OnInk" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="Bar" Color="#000000"/>
+    <SolidColorBrush x:Key="BarFill" Color="#262626"/>
+    <SolidColorBrush x:Key="OnBar" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="OnBarMuted" Color="#ABABAB"/>
+</ResourceDictionary>

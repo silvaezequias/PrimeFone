@@ -14,7 +14,7 @@ namespace PrimeFone;
 
 public partial class MainWindow : Window
 {
-    readonly AppSettings _settings = AppSettings.Load();
+    readonly AppSettings _settings = DesignMode ? new AppSettings { Ramal = "101", DisplayName = "Recepção" } : AppSettings.Load();
     readonly SipPhone _phone;
     readonly DispatcherTimer _callTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromSeconds(4) };
@@ -63,7 +63,7 @@ public partial class MainWindow : Window
         NameBox.Text = _settings.DisplayName;
         RememberBox.IsChecked = _settings.RememberLogin;
 
-        if (!_settings.StartupConfigured)
+        if (!_settings.StartupConfigured && !DesignMode)
         {
             try { Startup.Set(true); } catch { }
             _settings.StartupConfigured = true;
@@ -83,10 +83,11 @@ public partial class MainWindow : Window
     /// <summary>Set before the window is created for --preview/--snapshot: never connects.</summary>
     public static bool DesignMode;
 
-    /// <summary>Design check only (--preview=dial|recent|settings|call|incoming|banner): shows a screen without connecting.</summary>
+    /// <summary>Design check only (--preview=login|dial|recent|settings|call|dtmf|incoming|banner): shows a screen without connecting.</summary>
     public void Preview(string screen)
     {
         _previewMode = true;
+        if (screen == "login") { ShowLogin(); return; }
         ShowMain();
         _reg = RegState.Online;
         RefreshStatus();
@@ -95,7 +96,9 @@ public partial class MainWindow : Window
             case "recent": NavRecent_Click(this, new RoutedEventArgs()); break;
             case "settings": NavSettings_Click(this, new RoutedEventArgs()); break;
             case "call":
+            case "dtmf":
                 CallNumber.Text = NumberRules.Pretty("5511987654321"); CallName.Text = ""; CallStatus.Text = "01:24";
+                if (screen == "dtmf") { DtmfToggle_Click(this, new RoutedEventArgs()); DtmfEcho.Text = "12#"; }
                 CallPanel.Visibility = Visibility.Visible; break;
             case "incoming":
                 IncomingNumber.Text = NumberRules.Pretty("551133224455"); IncomingName.Text = "Cliente";
@@ -103,8 +106,7 @@ public partial class MainWindow : Window
             case "banner":
                 BannerText.Text = NumberRules.Pretty("5511987654321"); BannerTime.Text = "01:24";
                 CallBanner.Visibility = Visibility.Visible;
-                StatusDot.Fill = StatusText.Foreground = (Brush)FindResource("Accent");
-                StatusText.Text = "Em chamada";
+                ShowStatus("Em chamada", true);
                 break;
             default: NumberBox.Text = "11987654321"; NumberBox.CaretIndex = NumberBox.Text.Length; break;
         }
@@ -151,7 +153,7 @@ public partial class MainWindow : Window
     }
 
     void Root_SizeChanged(object sender, SizeChangedEventArgs e) =>
-        Root.Clip = new RectangleGeometry(new Rect(0, 0, Root.ActualWidth, Root.ActualHeight), 15, 15);
+        Root.Clip = new RectangleGeometry(new Rect(0, 0, Root.ActualWidth, Root.ActualHeight), 11, 11);
 
     void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
     void Close_Click(object sender, RoutedEventArgs e) => Hide();
@@ -262,29 +264,47 @@ public partial class MainWindow : Window
     /// <summary>Title-bar chip and tray text: call &gt; connection problems &gt; do-not-disturb &gt; online.</summary>
     void RefreshStatus()
     {
-        string label, brushKey;
+        string label;
+        bool active;
         if (_phone.Call != CallState.Idle)
         {
-            (label, brushKey) = _phone.Call == CallState.Incoming ? ("Tocando", "Accent") : ("Em chamada", "Accent");
+            (label, active) = (_phone.Call == CallState.Incoming ? "Tocando" : "Em chamada", true);
         }
         else
         {
-            (label, brushKey) = _reg switch
+            (label, active) = _reg switch
             {
-                RegState.Online when _settings.DoNotDisturb => ("Não perturbe", "Danger"),
-                RegState.Online when _settings.AutoAnswerAll => ("Online · auto", "Accent"),
-                RegState.Online => ("Online", "Accent"),
-                RegState.Connecting => ("Conectando", "Warn"),
-                RegState.Failed => ("Erro", "Danger"),
-                _ => ("Offline", "Muted"),
+                RegState.Online when _settings.DoNotDisturb => ("Não perturbe", false),
+                RegState.Online when _settings.AutoAnswerAll => ("Online · auto", true),
+                RegState.Online => ("Online", true),
+                RegState.Connecting => ("Conectando", false),
+                RegState.Failed => ("Erro", false),
+                _ => ("Offline", false),
             };
         }
-        var brush = (Brush)FindResource(brushKey);
-        StatusDot.Fill = brush;
-        StatusText.Text = label;
-        StatusText.Foreground = brush;
+        ShowStatus(label, active);
         if (Application.Current is App app && !string.IsNullOrEmpty(_settings.Ramal))
             app.SetTrayStatus($"{_settings.Ramal} · {label}");
+    }
+
+    /// <summary>Filled dot = can talk; hollow dot = cannot. The label always says which.</summary>
+    void ShowStatus(string label, bool active)
+    {
+        var brush = Res(active ? "OnBar" : "OnBarMuted");
+        StatusDot.Stroke = brush;
+        StatusDot.Fill = active ? brush : Brushes.Transparent;
+        StatusText.Text = label;
+        StatusText.Foreground = brush;
+    }
+
+    Brush Res(string key) => (Brush)FindResource(key);
+
+    /// <summary>On/off look of a button: solid ink when on, gray when off.</summary>
+    void SetToggle(Button b, bool on)
+    {
+        b.Background = Res(on ? "Ink" : "Surface");
+        b.Tag = Res(on ? "InkHover" : "Surface2");
+        b.Foreground = Res(on ? "OnInk" : "Text");
     }
 
     // ---------- navigation ----------
@@ -316,11 +336,11 @@ public partial class MainWindow : Window
         DialPanel.Visibility = tab == DialPanel ? Visibility.Visible : Visibility.Collapsed;
         RecentPanel.Visibility = tab == RecentPanel ? Visibility.Visible : Visibility.Collapsed;
         SettingsPanel.Visibility = tab == SettingsPanel ? Visibility.Visible : Visibility.Collapsed;
-        var on = (Brush)FindResource("Accent");
-        var off = (Brush)FindResource("Muted");
-        NavDial.Foreground = tab == DialPanel ? on : off;
-        NavRecent.Foreground = tab == RecentPanel ? on : off;
-        NavSettings.Foreground = tab == SettingsPanel ? on : off;
+        foreach (var (button, panel) in new (Button, FrameworkElement)[] { (NavDial, DialPanel), (NavRecent, RecentPanel), (NavSettings, SettingsPanel) })
+        {
+            button.Foreground = Res(tab == panel ? "Text" : "Muted");
+            button.FontWeight = tab == panel ? FontWeights.Bold : FontWeights.Medium;
+        }
         if (tab == DialPanel) NumberBox.Focus();
     }
 
@@ -348,18 +368,18 @@ public partial class MainWindow : Window
             var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
             stack.Children.Add(new TextBlock
             {
-                Text = key, FontSize = big ? 26 : 22, FontWeight = FontWeights.Light,
+                Text = key, FontSize = big ? 24 : 22, FontWeight = FontWeights.SemiBold,
                 HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = key is "*" ? new Thickness(0, 6, 0, -6) : new Thickness(0),
+                Margin = key is "*" ? new Thickness(0, 5, 0, -5) : new Thickness(0),
             });
             if (letters.Length > 0)
                 stack.Children.Add(new TextBlock
                 {
-                    Text = letters, FontSize = 9, Foreground = (Brush)FindResource("Muted"),
+                    Text = letters, FontSize = 10, Foreground = Res("Muted"),
                     HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, -2, 0, 0),
                 });
-            var b = new Button { Style = (Style)FindResource("KeyButton"), Content = stack, Tag = FindResource("Surface3"), DataContext = key };
-            if (!big) { b.Width = 60; b.Height = 60; b.Margin = new Thickness(8, 5, 8, 5); }
+            var b = new Button { Style = (Style)FindResource("KeyButton"), Content = stack, DataContext = key };
+            if (!big) { b.Height = 52; b.Margin = new Thickness(4, 3, 4, 3); }
             b.Click += handler;
             grid.Children.Add(b);
         }
@@ -387,7 +407,7 @@ public partial class MainWindow : Window
     void NumberBox_TextChanged(object sender, TextChangedEventArgs e)
     {
         BackspaceButton.Visibility = NumberBox.Text.Length > 0 ? Visibility.Visible : Visibility.Hidden;
-        NumberBox.FontSize = NumberBox.Text.Length > 13 ? 22 : 32;
+        NumberBox.FontSize = NumberBox.Text.Length > 13 ? 20 : 28;
         UpdateDialHint();
         UpdateCallButton();
     }
@@ -402,10 +422,10 @@ public partial class MainWindow : Window
         if (_reg is RegState.Connecting or RegState.Failed && !_previewMode)
         {
             DialHint.Text = _regText;
-            DialHint.Foreground = (Brush)FindResource(_reg == RegState.Failed ? "Danger" : "Muted");
+            HighlightHint(_reg == RegState.Failed);
             return;
         }
-        DialHint.Foreground = (Brush)FindResource("Muted");
+        HighlightHint(false);
         var typed = NumberBox.Text;
         var digits = new string(typed.Where(c => char.IsDigit(c) || c is '*' or '#').ToArray());
         if (digits.Length == 0)
@@ -417,21 +437,31 @@ public partial class MainWindow : Window
         if (dial != digits)
         {
             DialHint.Text = "Será discado: " + NumberRules.Pretty(dial);
-            DialHint.Foreground = (Brush)FindResource("Accent");
+            HighlightHint(true);
         }
         else if (dial.StartsWith("55") && dial.Length is 12 or 13)
             DialHint.Text = NumberRules.Pretty(dial);
         else if (!_settings.Add55 && dial.Length is 10 or 11)
         {
             DialHint.Text = "Sem o 55 — a Nvoip pode recusar";
-            DialHint.Foreground = (Brush)FindResource("Warn");
+            HighlightHint(true);
         }
         else DialHint.Text = "";
     }
 
-    void UpdateCallButton() =>
-        CallButton.IsEnabled = _phone.Call != CallState.Idle
+    void HighlightHint(bool on)
+    {
+        DialHint.Foreground = Res(on ? "Text" : "Muted");
+        DialHint.FontWeight = on ? FontWeights.SemiBold : FontWeights.Medium;
+    }
+
+    void UpdateCallButton()
+    {
+        bool inCall = _phone.Call != CallState.Idle;
+        CallButtonText.Text = inCall ? "Ver chamada" : "Ligar";
+        CallButton.IsEnabled = inCall || _previewMode
             || (_phone.Registration == RegState.Online && NumberBox.Text.Any(char.IsDigit));
+    }
 
     async void Call_Click(object sender, RoutedEventArgs e)
     {
@@ -462,9 +492,7 @@ public partial class MainWindow : Window
     void Update55Pill()
     {
         bool on = _settings.Add55;
-        Add55Button.Background = on ? new SolidColorBrush(Color.FromRgb(0x1F, 0x3B, 0x31)) : (Brush)FindResource("Surface");
-        Add55Button.Tag = on ? new SolidColorBrush(Color.FromRgb(0x25, 0x46, 0x3A)) : (Brush)FindResource("Surface2");
-        Add55Text.Foreground = (Brush)FindResource(on ? "Accent" : "Muted");
+        SetToggle(Add55Button, on);
         Add55Text.TextDecorations = on ? null : TextDecorations.Strikethrough;
         Add55Button.ToolTip = on
             ? "Adicionar 55 automaticamente: ligado\nSe você já digitou o 55, ele não é repetido."
@@ -503,15 +531,13 @@ public partial class MainWindow : Window
     {
         bool auto = _settings.AutoAnswerAll, dnd = _settings.DoNotDisturb;
 
-        AutoAnswerButton.Background = auto ? new SolidColorBrush(Color.FromRgb(0x1F, 0x3B, 0x31)) : (Brush)FindResource("Surface");
-        AutoAnswerButton.Tag = auto ? new SolidColorBrush(Color.FromRgb(0x25, 0x46, 0x3A)) : (Brush)FindResource("Surface3");
-        AutoAnswerIcon.Foreground = (Brush)FindResource(auto ? "Accent" : "Muted");
-        AutoAnswerBadge.Background = (Brush)FindResource(auto ? "Accent" : "Muted");
+        SetToggle(AutoAnswerButton, auto);
+        AutoAnswerIcon.Foreground = AutoAnswerBadge.Background = AutoAnswerButton.Foreground;
+        AutoAnswerLetter.Foreground = AutoAnswerButton.Background;
         AutoAnswerButton.ToolTip = auto ? "Atender automático: ligado" : "Atender automático: desligado";
 
-        DndButton.Background = dnd ? new SolidColorBrush(Color.FromRgb(0x3B, 0x1F, 0x22)) : (Brush)FindResource("Surface");
-        DndButton.Tag = dnd ? new SolidColorBrush(Color.FromRgb(0x48, 0x25, 0x29)) : (Brush)FindResource("Surface3");
-        DndIcon.Foreground = (Brush)FindResource(dnd ? "Danger" : "Muted");
+        SetToggle(DndButton, dnd);
+        DndIcon.Foreground = DndButton.Foreground;
         DndButton.ToolTip = dnd ? "Não perturbe: ligado" : "Não perturbe: desligado";
     }
 
@@ -549,7 +575,7 @@ public partial class MainWindow : Window
                 if (newCall && CallPanel.Visibility != Visibility.Visible)
                     ResetCallPanel(_phone.RemoteNumber ?? NumberBox.Text, _phone.RemoteName);
                 if (!_callMinimized) OpenCallPanel();
-                CallStatus.Foreground = (Brush)FindResource("Accent");
+                CallStatus.Foreground = Res("Text");
                 CallStatus.Text = state switch
                 {
                     CallState.Dialing => "Chamando…",
@@ -571,10 +597,11 @@ public partial class MainWindow : Window
     {
         CallNumber.Text = NumberRules.Pretty(number);
         CallName.Text = NameOrEmpty(name, number);
-        CallStatus.Foreground = (Brush)FindResource("Accent");
+        CallStatus.Foreground = Res("Text");
         DtmfEcho.Text = "";
         DtmfPad.Visibility = Visibility.Collapsed;
         CallAvatar.Visibility = Visibility.Visible;
+        SetToggle(DtmfButton, false);
         SetMute(false);
     }
 
@@ -613,13 +640,13 @@ public partial class MainWindow : Window
         if (CallPanel.Visibility == Visibility.Visible)
         {
             CallStatus.Text = reason;
-            CallStatus.Foreground = (Brush)FindResource("Muted");
+            CallStatus.Foreground = Res("Muted");
             var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.6) };
             t.Tick += (s, e) =>
             {
                 t.Stop();
                 if (_phone.Call == CallState.Idle) CallPanel.Visibility = Visibility.Collapsed;
-                CallStatus.Foreground = (Brush)FindResource("Accent");
+                CallStatus.Foreground = Res("Text");
             };
             t.Start();
         }
@@ -674,9 +701,8 @@ public partial class MainWindow : Window
     void SetMute(bool muted)
     {
         _phone.Muted = muted;
-        MuteButton.Content = muted ? "" : "";
-        MuteButton.Background = (Brush)FindResource(muted ? "Text" : "Surface2");
-        MuteButton.Foreground = muted ? (Brush)FindResource("Bg") : (Brush)FindResource("Text");
+        MuteGlyph.Text = muted ? "" : "";
+        SetToggle(MuteButton, muted);
         MuteLabel.Text = muted ? "Mudo ativo" : "Mudo";
     }
 
@@ -685,6 +711,7 @@ public partial class MainWindow : Window
         bool show = DtmfPad.Visibility != Visibility.Visible;
         DtmfPad.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         CallAvatar.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
+        SetToggle(DtmfButton, show);
     }
 
     void DtmfKey_Click(object sender, RoutedEventArgs e) => SendDtmf(((string)((Button)sender).DataContext)[0]);
@@ -722,7 +749,7 @@ public partial class MainWindow : Window
 
     void LoadRecents()
     {
-        var records = CallHistory.Load().Where(r => _logFilter switch
+        var records = (DesignMode ? SampleLog() : CallHistory.Load()).Where(r => _logFilter switch
         {
             "missed" => r.Direction == CallDirection.Missed,
             "out" => r.Direction == CallDirection.Outgoing,
@@ -754,14 +781,30 @@ public partial class MainWindow : Window
         ClearLogButton.Visibility = CallHistory.Load().Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    /// <summary>Made-up calls for the design check, so nobody's real log ends up in a screenshot.</summary>
+    static List<CallRecord> SampleLog()
+    {
+        static CallRecord Call(double hoursAgo, CallDirection d, string number, string? name, int seconds) => new()
+        { Start = DateTime.Today.AddHours(11 - hoursAgo), Direction = d, Number = number, Name = name, DurationSeconds = seconds };
+        return new()
+        {
+            Call(0.4, CallDirection.Missed, "5511987654321", null, 0),
+            Call(1.2, CallDirection.Outgoing, "551133224455", "Fornecedor", 184),
+            Call(2.1, CallDirection.Incoming, "102", "Laboratório", 47),
+            Call(20, CallDirection.Outgoing, "5511912345678", null, 312),
+            Call(21, CallDirection.Missed, "551140028922", null, 0),
+        };
+    }
+
     LogEntry ToEntry(CallRecord r)
     {
-        var (glyph, brushKey, label) = r.Direction switch
+        var (glyph, label) = r.Direction switch
         {
-            CallDirection.Outgoing => ("", "Accent", "Efetuada"),
-            CallDirection.Incoming => ("", "Text", "Recebida"),
-            _ => ("", "Danger", "Perdida"),
+            CallDirection.Outgoing => ("", "Efetuada"),
+            CallDirection.Incoming => ("", "Recebida"),
+            _ => ("", "Perdida"),
         };
+        bool missed = r.Direction == CallDirection.Missed;
         var parts = new List<string> { label };
         if (r.DurationSeconds > 0) parts.Add(FormatDuration(TimeSpan.FromSeconds(r.DurationSeconds)));
         if (r.DurationSeconds == 0 && !string.IsNullOrWhiteSpace(r.Result) && r.Result != "Chamada encerrada" && r.Result != "Chamada perdida")
@@ -774,9 +817,10 @@ public partial class MainWindow : Window
         {
             Record = r,
             Glyph = glyph,
-            GlyphBrush = (Brush)FindResource(brushKey),
+            GlyphBrush = Res(missed ? "OnInk" : "Text"),
+            GlyphBack = Res(missed ? "Ink" : "Surface2"),
             Title = title,
-            TitleBrush = (Brush)FindResource(r.Direction == CallDirection.Missed ? "Danger" : "Text"),
+            TitleWeight = missed ? FontWeights.Bold : FontWeights.Medium,
             Subtitle = string.Join(" · ", parts),
             Time = r.Start.ToString("HH:mm"),
         };
@@ -831,7 +875,8 @@ public partial class MainWindow : Window
         {
             _clearArmed = true;
             ClearLogText.Text = "Confirmar limpeza?";
-            ClearLogText.Foreground = (Brush)FindResource("Danger");
+            ClearLogText.Foreground = Res("Text");
+            ClearLogText.FontWeight = FontWeights.Bold;
             _clearConfirmTimer.Start();
             return;
         }
@@ -847,7 +892,8 @@ public partial class MainWindow : Window
         _clearConfirmTimer.Stop();
         _clearArmed = false;
         ClearLogText.Text = "Limpar";
-        ClearLogText.Foreground = (Brush)FindResource("Muted");
+        ClearLogText.Foreground = Res("Muted");
+        ClearLogText.FontWeight = FontWeights.SemiBold;
     }
 
     // ---------- settings ----------
